@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng Lý huhihuhu — Tạo Đề Trắc Nghiệm Từ Tài Liệu</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .opt-btn { transition: all 0.15s ease; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">ĐL</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-slate-900">Đăng Lý huhihuhu</h1>
+          <p class="text-[11px] text-slate-500">Hỗ trợ PDF, Word (.docx), PowerPoint (.pptx), TXT, Ảnh hoặc dán văn bản</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="study-mode-btn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold cursor-pointer">
+          Ôn tập theo môn
+        </button>
+        <button id="back-setup-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+          Tạo đề mới
+        </button>
+        <div id="quiz-controls" class="hidden flex items-center gap-2">
+          <div id="timer-badge" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold tabular-nums">30:00</div>
+          <div id="progress-badge" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs sm:text-sm font-semibold tabular-nums">0/0</div>
+          <button id="submit-btn" type="button" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer">Nộp bài</button>
+          <button id="reset-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-medium cursor-pointer">Làm lại</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- VIEW 1: UPLOAD & SERVER CONFIG -->
+  <main id="setup-view" class="max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-5">
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+      <div class="hidden">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">1. Địa chỉ Backend Server (Render)</h2>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">Không cần API Key</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">Dán link server FastAPI bạn đã deploy lên Render (hoặc sửa biến <code class="bg-slate-100 px-1 rounded">DEFAULT_SERVER_URL</code> trong code trước khi đưa lên Netlify).</p>
+        <input id="server-url-input" type="url" placeholder="https://ten-app-cua-ban.onrender.com" class="mt-2.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+
+      <div class="border-t border-slate-100 pt-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">1. Chọn môn học</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Chọn môn để dùng tài liệu có sẵn hoặc tự tải tài liệu của bạn lên.</p>
+          </div>
+          <button id="refresh-subjects-btn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+            Làm mới
+          </button>
+        </div>
+        <div id="subject-grid" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="border-t border-slate-100 pt-5">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">2. Chọn nguồn tài liệu</h2>
+        <div class="mt-3 grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
+          <button id="tab-library-btn" type="button" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer">
+            Tài liệu có sẵn của môn
+          </button>
+          <button id="tab-upload-btn" type="button" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer">
+            Tự tải tài liệu lên (tối đa 50 file)
+          </button>
+        </div>
+
+        <div id="library-panel" class="hidden mt-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="library-title" class="text-xs sm:text-sm font-semibold text-slate-800"></span>
+            <span id="library-badge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold"></span>
+          </div>
+          <div id="library-files-list" class="hidden space-y-1.5"></div>
+          <p id="library-hint" class="text-xs text-slate-500 leading-relaxed"></p>
+        </div>
+
+        <div id="upload-panel" class="mt-3">
+          <p class="text-xs text-slate-500">Nhận tối đa 50 file PDF, Word (.docx), PowerPoint (.pptx), TXT, MD và ảnh chụp cùng lúc (JPG, PNG, WEBP).</p>
+
+          <label id="drop-zone" for="file-input" class="mt-2.5 flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl p-6 text-center cursor-pointer transition-colors">
+            <input id="file-input" type="file" accept=".pdf,.docx,.pptx,.txt,.md,image/png,image/jpeg,image/webp" multiple class="hidden" />
+            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-lg mb-2">+</div>
+            <p id="file-label" class="text-sm font-semibold text-slate-800">Bấm để chọn tối đa 50 file hoặc kéo thả vào đây</p>
+            <p id="file-meta" class="text-xs text-slate-500 mt-1">Hỗ trợ .pdf, .docx, .pptx, .txt, .md, .jpg, .png, .webp — Có thể chọn nhiều lần để thêm file</p>
+          </label>
+          <div id="file-list-wrap" class="hidden mt-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span id="file-count-badge" class="font-semibold text-slate-700"></span>
+              <button id="clear-files-btn" type="button" class="text-rose-600 hover:text-rose-700 font-semibold cursor-pointer">Xóa tất cả</button>
+            </div>
+            <div id="file-list" class="max-h-44 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/60"></div>
+          </div>
+          <div class="mt-3">
+            <button id="toggle-paste-btn" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer">
+              + Hoặc dán trực tiếp nội dung văn bản vào đây
+            </button>
+            <textarea id="paste-input" rows="4" placeholder="Dán nội dung bài giảng, đề cương hoặc tóm tắt chương..." class="hidden mt-2 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-100 pt-5">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">4. Cấu hình đề thi</h2>
+        <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="num-select" class="block text-xs font-semibold text-slate-700 mb-1">Số lượng câu</label>
+            <select id="num-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="10">10 câu (Nhanh)</option>
+              <option value="20" selected>20 câu (Tiêu chuẩn)</option>
+              <option value="30">30 câu (Ôn kỹ)</option>
+              <option value="40">40 câu (Giữa kỳ)</option>
+              <option value="50">50 câu (Cuối kỳ)</option>
+            </select>
+          </div>
+          <div>
+            <label for="diff-select" class="block text-xs font-semibold text-slate-700 mb-1">Độ khó</label>
+            <select id="diff-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="mixed" selected>Cân bằng (30% dễ - 40% TB - 30% bẫy)</option>
+              <option value="hard">Chuyên sâu gài bẫy (mục tiêu 9-10)</option>
+            </select>
+          </div>
+          <div>
+            <label for="time-select" class="block text-xs font-semibold text-slate-700 mb-1">Thời gian làm bài</label>
+            <select id="time-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="15">15 phút</option>
+              <option value="30" selected>30 phút</option>
+              <option value="45">45 phút</option>
+              <option value="60">60 phút</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="error-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs sm:text-sm text-rose-800"></div>
+
+      <div id="loading-box" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 p-4 space-y-1.5">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-indigo-900">
+          <span class="inline-block w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
+          <span id="loading-text">Đang gửi tài liệu lên server và tạo đề...</span>
+        </div>
+        <p class="text-[11px] text-indigo-700">Nếu server Render gói miễn phí vừa ngủ dậy, lượt đầu tiên có thể mất 30–50 giây.</p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 pt-1">
+        <button id="generate-btn" type="button" class="flex-1 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm cursor-pointer">
+          Gửi tài liệu &amp; Tạo đề ngay
+        </button>
+        <button id="demo-btn" type="button" class="py-3 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm cursor-pointer">
+          Làm thử Đề mẫu
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 2: QUIZ TAKING -->
+  <main id="quiz-view" class="hidden max-w-5xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <section class="lg:col-span-8 space-y-4">
+      <div id="result-banner" class="hidden rounded-2xl border p-5 bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kết quả bài làm</p>
+            <div class="flex items-baseline gap-3 mt-1">
+              <span id="score-ten" class="text-3xl font-bold text-indigo-600">0.0 / 10</span>
+              <span id="score-raw" class="text-sm font-medium text-slate-600"></span>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="filter-all-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer">Tất cả</button>
+            <button id="filter-wrong-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer">Câu sai (0)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="questions-container" class="space-y-4"></div>
+    </section>
+
+    <aside class="lg:col-span-4">
+      <div class="sticky top-20 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-800">Bảng câu hỏi</h2>
+          <span class="text-xs text-slate-500">Bấm để nhảy tới câu</span>
+        </div>
+        <div id="nav-grid" class="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-1.5"></div>
+        <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-3 text-xs text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span>Chưa chọn</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span>Đã chọn</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>Đúng</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-600 inline-block"></span>Sai</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- VIEW 3: SUBJECT STUDY WORKSPACE -->
+  <main id="study-view" class="hidden max-w-5xl mx-auto px-4 py-6 space-y-5">
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Study workspace</p>
+          <h2 class="text-xl font-bold text-slate-900 mt-1">Hướng dẫn ôn tập theo môn học</h2>
+          <p class="text-sm text-slate-500 mt-1">Tạo môn học riêng, tải giáo trình và tài liệu lên để tập trung ôn thi theo từng môn.</p>
+        </div>
+        <button id="study-back-btn" type="button" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Quay lại</button>
+      </div>
+
+      <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900 leading-relaxed">
+        <strong>AI học tập: Google Gemini</strong>
+        <span class="block mt-1">Ứng dụng gửi giáo trình đến Backend Render; Backend gọi Gemini bằng biến môi trường GEMINI_API_KEY. Không nhập hoặc lưu API key trong trình duyệt.</span>
+        <span class="block mt-1 text-blue-700">Địa chỉ Backend: <span id="study-backend-address">https://quiz-backend-2rrp.onrender.com</span></span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-slate-900">Môn học của tôi</h3>
+          <p class="text-xs text-slate-500 mt-1">Mỗi môn có một kho tài liệu và khu vực ôn tập riêng.</p>
+        </div>
+        <button id="study-add-subject-btn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">＋ Thêm môn học</button>
+      </div>
+
+      <div id="study-add-subject-form" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 space-y-3">
+        <div>
+          <label for="study-new-subject-name" class="block text-xs font-semibold text-slate-700 mb-1">Tên môn học</label>
+          <input id="study-new-subject-name" type="text" maxlength="100" placeholder="Ví dụ: Kinh tế vi mô" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="study-new-subject-desc" class="block text-xs font-semibold text-slate-700 mb-1">Mô tả / phạm vi ôn thi (không bắt buộc)</label>
+          <input id="study-new-subject-desc" type="text" maxlength="250" placeholder="Ví dụ: Chương 1–5, trọng tâm cung cầu và co giãn" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="study-cancel-subject-btn" type="button" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Hủy</button>
+          <button id="study-save-subject-btn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Lưu môn học</button>
+        </div>
+      </div>
+
+      <div id="study-subject-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <div id="study-no-subjects" class="hidden text-center py-8 rounded-xl border border-dashed border-slate-300 bg-slate-50">
+        <div class="text-3xl mb-2">📘</div>
+        <p class="font-semibold text-slate-800">Chưa có môn học riêng</p>
+        <p class="text-xs text-slate-500 mt-1">Chọn “Thêm môn học” để bắt đầu xây dựng kho ôn tập.</p>
+      </div>
+    </section>
+
+    <section id="study-subject-detail" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Môn đang chọn</p>
+          <h3 id="study-active-subject-name" class="text-lg font-bold text-slate-900 mt-1"></h3>
+          <p id="study-active-subject-desc" class="text-sm text-slate-500 mt-1"></p>
+        </div>
+        <button id="study-close-subject-btn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-900">Đóng</button>
+      </div>
+
+      <div class="rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 p-4 space-y-3">
+        <div>
+          <h4 class="font-bold text-slate-900">Tải tài liệu môn học</h4>
+          <p class="text-xs text-slate-500 mt-1">Tải giáo trình, slide bài giảng, đề cương, tài liệu ôn thi (PDF, Word, PowerPoint, TXT).</p>
+        </div>
+        <input id="study-document-input" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.rtf" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-2 file:text-white file:font-semibold hover:file:bg-indigo-700" />
+        <div id="study-upload-status" class="text-xs text-slate-500">Tài liệu được lưu trong bộ nhớ trình duyệt của thiết bị này.</div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-bold text-slate-900">Tài liệu đã tải lên</h4>
+          <span id="study-document-count" class="text-xs text-slate-500">0 tài liệu</span>
+        </div>
+        <div id="study-document-list" class="space-y-2"></div>
+        <div id="study-no-documents" class="text-sm text-slate-400 rounded-lg bg-slate-50 p-4 text-center">Chưa có tài liệu. Hãy tải tài liệu môn học lên để xây dựng nội dung ôn tập.</div>
+      </div>
+
+      <div class="border-t border-slate-200 pt-4 space-y-3">
+        <div>
+          <h4 class="font-bold text-slate-900">Hướng dẫn ôn tập</h4>
+          <p class="text-xs text-slate-500 mt-1">Ghi mục tiêu, phạm vi và yêu cầu ôn thi cho môn học này.</p>
+        </div>
+        <textarea id="study-guide-instructions" rows="3" placeholder="Ví dụ: Hãy hệ thống kiến thức theo từng chương, làm rõ khái niệm, công thức, nội dung dễ nhầm và các phần cần ưu tiên trước kỳ thi..." class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button id="study-save-guide-btn" type="button" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Lưu yêu cầu ôn tập</button>
+          <button id="study-generate-guide-btn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Tạo hướng dẫn ôn tập bằng AI</button>
+        </div>
+        <div id="study-guide-status" class="text-xs text-slate-500">Chưa tạo hướng dẫn ôn tập.</div>
+        <div id="study-guide-output" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 whitespace-pre-wrap"></div>
+        <p class="text-[11px] leading-relaxed text-slate-400">Tài liệu được lưu trên thiết bị. Khi backend hỗ trợ phân tích giáo trình, hệ thống sẽ tạo lộ trình theo chương và mục. Tiến độ học được lưu trên trình duyệt này.</p>
+      </div>
+
+      <section class="border-t border-slate-200 pt-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h4 class="font-bold text-slate-900">Lộ trình học theo giáo trình</h4>
+            <p class="text-xs text-slate-500 mt-1">Học lần lượt từng mục. Hoàn thành bài kiểm tra đạt từ 7/10 để mở chương tiếp theo.</p>
+          </div>
+          <span class="shrink-0 rounded-full bg-indigo-50 text-indigo-700 px-3 py-1 text-xs font-bold">Chuẩn đạt: 7/10</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="study-analyze-btn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Phân tích giáo trình và tạo lộ trình</button>
+          <button id="study-reset-progress-btn" type="button" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Đặt lại tiến độ</button>
+        </div>
+        <div id="study-course-status" class="text-xs text-slate-500" aria-live="polite">Chưa phân tích giáo trình.</div>
+        <div id="study-course-progress-wrap" class="hidden space-y-1">
+          <div class="flex justify-between text-xs text-slate-500"><span>Tiến độ môn học</span><strong id="study-course-progress-label">0%</strong></div>
+          <div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div id="study-course-progress-bar" class="h-full bg-indigo-600 rounded-full" style="width:0%"></div></div>
+        </div>
+        <div id="study-chapter-list" class="space-y-2"></div>
+        <div id="study-chapter-workspace" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/30 p-4 space-y-4">
+          <div class="flex flex-wrap justify-between items-start gap-2">
+            <div><p id="study-chapter-kicker" class="text-[11px] uppercase tracking-wide font-bold text-indigo-600"></p><h5 id="study-chapter-title" class="text-lg font-bold text-slate-900 mt-1"></h5></div>
+            <button id="study-close-chapter-btn" type="button" class="text-xs font-semibold text-slate-500">Đóng chương</button>
+          </div>
+          <div class="flex flex-wrap gap-2 border-b border-indigo-100 pb-3">
+            <button id="study-tab-summary" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Tóm tắt chương</button>
+            <button id="study-tab-lesson" type="button" class="study-lesson-tab px-4 py-2 rounded-lg bg-indigo-50 border-2 border-indigo-200 text-indigo-800 text-sm font-bold whitespace-nowrap">HƯỚNG DẪN ÔN TẬP</button>
+            <button id="study-tab-test" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold">Kiểm tra 10 câu</button>
+          </div>
+          <div id="study-chapter-summary" class="text-sm text-slate-700 whitespace-pre-wrap leading-7"></div>
+          <div id="study-lesson-panel" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2"><p id="study-section-counter" class="text-xs font-semibold text-indigo-700"></p><p class="text-[11px] text-slate-400">Học theo thứ tự trong giáo trình</p></div>
+            <h6 id="study-section-title" class="font-bold text-slate-900"></h6>
+            <div id="study-section-content" class="text-sm text-slate-700 whitespace-pre-wrap leading-7"></div>
+            <div class="flex flex-wrap justify-between gap-2"><button id="study-section-prev" type="button" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold">Mục trước</button><button id="study-section-next" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Đã học mục này – tiếp tục</button></div>
+          </div>
+          <div id="study-test-panel" class="hidden space-y-3">
+            <div class="flex flex-wrap justify-between gap-2"><p class="text-sm text-slate-600">Bài kiểm tra gồm đúng 10 câu hỏi. Cần đạt ít nhất 7 câu đúng.</p><button id="study-generate-test-btn" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Tạo đề kiểm tra</button></div>
+            <div id="study-test-status" class="text-xs text-slate-500"></div>
+            <div id="study-test-questions" class="space-y-4"></div>
+            <button id="study-submit-test-btn" type="button" class="hidden px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Nộp bài và chấm điểm</button>
+            <div id="study-test-result" class="hidden rounded-xl border border-slate-200 bg-white p-4 text-sm"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-base font-bold text-slate-900">Xác nhận nộp bài?</h3>
+      <p id="confirm-text" class="text-sm text-slate-600 mt-2"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="cancel-submit-btn" type="button" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Làm tiếp</button>
+        <button id="confirm-submit-btn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Nộp bài ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dán sẵn link Render Backend của bạn vào đây trước khi đẩy lên Netlify để người dùng không phải tự nhập:
+    const DEFAULT_SERVER_URL = 'https://file-v2.onrender.com/';
+
+    const DEMO_QUESTIONS = [
+      {
+        id: 1, topic: "Mẫu thử: Hối phiếu",
+        q: "Theo ULB 1930, nếu trên hối phiếu không ghi địa điểm ký phát thì xử lý thế nào?",
+        opts: ["Hối phiếu vô hiệu", "Xem như ký phát tại địa chỉ người ký phát", "Xem như ký phát tại địa chỉ người bị ký phát", "Áp dụng luật của nước người thụ hưởng"],
+        ans: 1,
+        exp: "Theo ULB 1930, nếu không ghi địa điểm ký phát thì xem như ký phát tại địa chỉ của người ký phát."
+      },
+      {
+        id: 2, topic: "Mẫu thử: Séc quốc tế",
+        q: "Loại séc nào có 2 gạch chéo song song ở mặt trước và chỉ dùng để chuyển khoản?",
+        opts: ["Séc du lịch", "Séc gạch chéo", "Séc vô danh", "Séc đích danh"],
+        ans: 1,
+        exp: "Séc gạch chéo (Crossed check) có 2 gạch chéo song song ở mặt trước, chỉ dùng để chuyển khoản, không rút tiền mặt."
+      },
+      {
+        id: 3, topic: "Mẫu thử: Tín dụng chứng từ",
+        q: "Tập quán quốc tế nào hướng dẫn thực hành kiểm tra chứng từ theo L/C?",
+        opts: ["UCP 600", "ISBP 681", "URR 725", "ULC 1931"],
+        ans: 1,
+        exp: "ISBP 681 là Tập quán ngân hàng tiêu chuẩn quốc tế trong kiểm tra chứng từ theo tín dụng chứng từ."
+      }
+    ];
+
+    const DEFAULT_SUBJECTS = [
+      { id: 'thanh-toan-quoc-te', name: 'Thanh toán quốc tế', description: 'Hối phiếu, Séc, L/C, UCP 600, ISBP, nhờ thu, chuyển tiền', folder: 'thanh-toan-quoc-te', file_count: 0, files: [], has_library: true },
+      { id: 'giao-nhan-van-tai-quoc-te', name: 'Giao nhận vận tải quốc tế', description: 'Incoterms, vận đơn (B/L, AWB), container, giao nhận, bảo hiểm', folder: 'giao-nhan-van-tai-quoc-te', file_count: 0, files: [], has_library: true },
+      { id: 'kinh-doanh-quoc-te', name: 'Kinh doanh quốc tế', description: 'Thương mại quốc tế, FDI, chiến lược toàn cầu, tỷ giá, văn hóa', folder: 'kinh-doanh-quoc-te', file_count: 0, files: [], has_library: true },
+      { id: 'khac', name: 'Môn học khác', description: 'Tự tải tài liệu hoặc dán văn bản cho bất kỳ môn học nào', folder: '', file_count: 0, files: [], has_library: false }
+    ];
+
+    const LETTERS = ['A', 'B', 'C', 'D'];
+    let subjectsData = [...DEFAULT_SUBJECTS];
+    let selectedSubjectId = 'thanh-toan-quoc-te';
+    let sourceMode = 'upload';
+    let selectedFiles = [];
+    let activeQuestions = [];
+    let answers = {};
+    let submitted = false;
+    let currentFilter = 'all';
+    let secondsLeft = 30 * 60;
+    let timerId = null;
+    let studySubjects = [];
+    let activeStudySubjectId = null;
+    let studyDbPromise = null;
+
+    const setupView = document.getElementById('setup-view');
+    const quizView = document.getElementById('quiz-view');
+    const studyView = document.getElementById('study-view');
+    const studyModeBtn = document.getElementById('study-mode-btn');
+    const studyBackBtn = document.getElementById('study-back-btn');
+    const studyAddSubjectBtn = document.getElementById('study-add-subject-btn');
+    const studyAddSubjectForm = document.getElementById('study-add-subject-form');
+    const studyNewSubjectName = document.getElementById('study-new-subject-name');
+    const studyNewSubjectDesc = document.getElementById('study-new-subject-desc');
+    const studySaveSubjectBtn = document.getElementById('study-save-subject-btn');
+    const studyCancelSubjectBtn = document.getElementById('study-cancel-subject-btn');
+    const studySubjectList = document.getElementById('study-subject-list');
+    const studyNoSubjects = document.getElementById('study-no-subjects');
+    const studySubjectDetail = document.getElementById('study-subject-detail');
+    const studyActiveSubjectName = document.getElementById('study-active-subject-name');
+    const studyActiveSubjectDesc = document.getElementById('study-active-subject-desc');
+    const studyCloseSubjectBtn = document.getElementById('study-close-subject-btn');
+    const studyDocumentInput = document.getElementById('study-document-input');
+    const studyUploadStatus = document.getElementById('study-upload-status');
+    const studyDocumentCount = document.getElementById('study-document-count');
+    const studyDocumentList = document.getElementById('study-document-list');
+    const studyNoDocuments = document.getElementById('study-no-documents');
+    const studyGuideInstructions = document.getElementById('study-guide-instructions');
+    const studySaveGuideBtn = document.getElementById('study-save-guide-btn');
+    const studyGenerateGuideBtn = document.getElementById('study-generate-guide-btn');
+    const studyGuideStatus = document.getElementById('study-guide-status');
+    const studyGuideOutput = document.getElementById('study-guide-output');
+    const studyAnalyzeBtn = document.getElementById('study-analyze-btn');
+    const studyResetProgressBtn = document.getElementById('study-reset-progress-btn');
+    const studyCourseStatus = document.getElementById('study-course-status');
+    const studyChapterList = document.getElementById('study-chapter-list');
+    const studyChapterWorkspace = document.getElementById('study-chapter-workspace');
+    const studyCourseProgressWrap = document.getElementById('study-course-progress-wrap');
+    const studyCourseProgressLabel = document.getElementById('study-course-progress-label');
+    const studyCourseProgressBar = document.getElementById('study-course-progress-bar');
+    const studyChapterSummary = document.getElementById('study-chapter-summary');
+    const studyLessonPanel = document.getElementById('study-lesson-panel');
+    const studyTestPanel = document.getElementById('study-test-panel');
+    const studyTestQuestions = document.getElementById('study-test-questions');
+    const studyTestStatus = document.getElementById('study-test-status');
+    const studyTestResult = document.getElementById('study-test-result');
+    const studySubmitTestBtn = document.getElementById('study-submit-test-btn');
+    let activeStudyChapterId = null;
+    let activeStudySectionIndex = 0;
+    let activeStudyTest = [];
+    let activeStudyAnswers = {};
+
+    const quizControls = document.getElementById('quiz-controls');
+    const backSetupBtn = document.getElementById('back-setup-btn');
+
+    const serverUrlInput = document.getElementById('server-url-input');
+    const subjectGrid = document.getElementById('subject-grid');
+    const refreshSubjectsBtn = document.getElementById('refresh-subjects-btn');
+    const tabLibraryBtn = document.getElementById('tab-library-btn');
+    const tabUploadBtn = document.getElementById('tab-upload-btn');
+    const libraryPanel = document.getElementById('library-panel');
+    const uploadPanel = document.getElementById('upload-panel');
+    const libraryTitle = document.getElementById('library-title');
+    const libraryBadge = document.getElementById('library-badge');
+    const libraryFilesList = document.getElementById('library-files-list');
+    const libraryHint = document.getElementById('library-hint');
+    const fileInput = document.getElementById('file-input');
+    const togglePasteBtn = document.getElementById('toggle-paste-btn');
+    const pasteInput = document.getElementById('paste-input');
+    togglePasteBtn.addEventListener('click', () => pasteInput.classList.toggle('hidden'));
+    const dropZone = document.getElementById('drop-zone');
+    const fileLabel = document.getElementById('file-label');
+    const fileMeta = document.getElementById('file-meta');
+    const fileListWrap = document.getElementById('file-list-wrap');
+    const fileCountBadge = document.getElementById('file-count-badge');
+    const fileListEl = document.getElementById('file-list');
+    const clearFilesBtn = document.getElementById('clear-files-btn');
+    const MAX_FILES = 50;
+    const numSelect = document.getElementById('num-select');
+    const diffSelect = document.getElementById('diff-select');
+    const timeSelect = document.getElementById('time-select');
+    const errorBox = document.getElementById('error-box');
+    const loadingBox = document.getElementById('loading-box');
+    const generateBtn = document.getElementById('generate-btn');
+    const demoBtn = document.getElementById('demo-btn');
+
+    const container = document.getElementById('questions-container');
+    const navGrid = document.getElementById('nav-grid');
+    const progressBadge = document.getElementById('progress-badge');
+    const timerBadge = document.getElementById('timer-badge');
+    const submitBtn = document.getElementById('submit-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const resultBanner = document.getElementById('result-banner');
+    const scoreTen = document.getElementById('score-ten');
+    const scoreRaw = document.getElementById('score-raw');
+    const filterAllBtn = document.getElementById('filter-all-btn');
+    const filterWrongBtn = document.getElementById('filter-wrong-btn');
+    const confirmModal = document.getElementById('confirm-modal');
+    const confirmText = document.getElementById('confirm-text');
+    const cancelSubmitBtn = document.getElementById('cancel-submit-btn');
+    const confirmSubmitBtn = document.getElementById('confirm-submit-btn');
+
+    try {
+      const saved = localStorage.getItem('quiz_backend_url');
+      serverUrlInput.value = saved || DEFAULT_SERVER_URL;
+    } catch (e) {
+      serverUrlInput.value = DEFAULT_SERVER_URL;
+    }
+
+    serverUrlInput.addEventListener('change', () => {
+      try {
+        localStorage.setItem('quiz_backend_url', serverUrlInput.value.trim());
+      } catch (e) {}
+      loadSubjectsFromServer();
+    });
+
+    function getActiveSubject() {
+      return subjectsData.find((s) => s.id === selectedSubjectId) || subjectsData[0];
+    }
+
+    function setSourceMode(mode) {
+      const subj = getActiveSubject();
+      if (mode === 'library' && (!subj || !subj.has_library)) {
+        sourceMode = 'upload';
+      } else {
+        sourceMode = mode;
+      }
+
+      const isLib = sourceMode === 'library';
+      tabLibraryBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ' + (
+        isLib ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+      );
+      tabUploadBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ' + (
+        !isLib ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+      );
+
+      if (subj && !subj.has_library) {
+        tabLibraryBtn.classList.add('opacity-50');
+      }
+
+      libraryPanel.classList.toggle('hidden', !isLib);
+      uploadPanel.classList.toggle('hidden', isLib);
+      renderLibraryPanel();
+    }
+
+    function renderLibraryPanel() {
+      const subj = getActiveSubject();
+      if (!subj) return;
+      libraryTitle.textContent = `Tài liệu có sẵn — ${subj.name}`;
+      libraryFilesList.innerHTML = '';
+
+      if (!subj.has_library) {
+        libraryBadge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-slate-200 text-slate-700';
+        libraryBadge.textContent = 'Không có thư viện';
+        libraryHint.textContent = 'Môn học này dùng để tải tài liệu riêng của bạn lên.';
+        return;
+      }
+
+      if (subj.file_count > 0) {
+        libraryBadge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-700';
+        libraryBadge.textContent = `Sẵn sàng (${subj.file_count} file)`;
+        subj.files.forEach((fname) => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-700';
+          const ext = (fname.split('.').pop() || '').toUpperCase();
+          item.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[10px]">${ext}</span><span class="truncate font-medium">${fname}</span>`;
+          libraryFilesList.appendChild(item);
+        });
+        libraryHint.textContent = 'Bấm "Gửi tài liệu & Tạo đề ngay" bên dưới để tạo đề trực tiếp từ bộ tài liệu này.';
+      } else {
+        libraryBadge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800';
+        libraryBadge.textContent = 'Chưa có file';
+        libraryHint.textContent = `Chủ web chưa tải tài liệu sẵn cho môn ${subj.name} (thêm file vào thư mục library/${subj.folder} trên GitHub quiz-backend). Bạn có thể chuyển sang tab "Tự tải tài liệu lên" để dùng ngay.`;
+      }
+    }
+
+    function renderSubjects() {
+      subjectGrid.innerHTML = '';
+      subjectsData.forEach((subj) => {
+        const active = subj.id === selectedSubjectId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-left p-3.5 rounded-xl border transition-all cursor-pointer ' + (
+          active
+            ? 'border-indigo-600 bg-indigo-50/60 ring-2 ring-indigo-500/20'
+            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+        );
+
+        const top = document.createElement('div');
+        top.className = 'flex items-start justify-between gap-2';
+
+        const title = document.createElement('span');
+        title.className = 'text-sm font-bold text-slate-900';
+        title.textContent = subj.name;
+
+        const badge = document.createElement('span');
+        if (!subj.has_library) {
+          badge.className = 'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-600';
+          badge.textContent = 'Tự tải lên';
+        } else if (subj.file_count > 0) {
+          badge.className = 'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-700';
+          badge.textContent = `Có sẵn ${subj.file_count} file`;
+        } else {
+          badge.className = 'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-500';
+          badge.textContent = 'Chưa có file sẵn';
+        }
+
+        top.appendChild(title);
+        top.appendChild(badge);
+
+        const desc = document.createElement('p');
+        desc.className = 'text-xs text-slate-500 mt-1 line-clamp-2';
+        desc.textContent = subj.description;
+
+        btn.appendChild(top);
+        btn.appendChild(desc);
+
+        btn.addEventListener('click', () => {
+          selectedSubjectId = subj.id;
+          renderSubjects();
+          setSourceMode(subj.file_count > 0 ? 'library' : 'upload');
+        });
+
+        subjectGrid.appendChild(btn);
+      });
+    }
+
+    async function loadSubjectsFromServer() {
+      const baseUrl = serverUrlInput.value.trim().replace(/\/+$/, '');
+      if (!baseUrl || !baseUrl.startsWith('https://')) {
+        renderSubjects();
+        setSourceMode('upload');
+        return;
+      }
+      try {
+        const res = await fetch(`${baseUrl}/api/subjects`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (Array.isArray(data.subjects) && data.subjects.length > 0) {
+          subjectsData = data.subjects;
+          if (!subjectsData.some((s) => s.id === selectedSubjectId)) {
+            selectedSubjectId = subjectsData[0].id;
+          }
+          renderSubjects();
+          const cur = getActiveSubject();
+          setSourceMode(cur && cur.file_count > 0 ? 'library' : 'upload');
+        }
+      } catch (e) {
+        renderSubjects();
+        setSourceMode('upload');
+      }
+    }
+
+    tabLibraryBtn.addEventListener('click', () => setSourceMode('library'));
+    tabUploadBtn.addEventListener('click', () => setSourceMode('upload'));
+    refreshSubjectsBtn.addEventListener('click', loadSubjectsFromServer);
+
+    renderSubjects();
+    setSourceMode('upload');
+    loadSubjectsFromServer();
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+      errorBox.classList.add('hidden');
+    }
+
+    function setLoading(show) {
+      loadingBox.classList.toggle('hidden', !show);
+      generateBtn.disabled = show;
+      generateBtn.classList.toggle('opacity-60', show);
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function renderSelectedFiles() {
+      fileListEl.innerHTML = '';
+      if (selectedFiles.length === 0) {
+        fileListWrap.classList.add('hidden');
+        fileLabel.textContent = 'Bấm để chọn tối đa 50 file hoặc kéo thả vào đây';
+        fileMeta.textContent = 'Hỗ trợ .pdf, .docx, .pptx, .txt, .md, .jpg, .png, .webp — Có thể chọn nhiều lần để thêm file';
+        return;
+      }
+
+      fileListWrap.classList.remove('hidden');
+      const totalMb = (selectedFiles.reduce((sum, f) => sum + f.size, 0) / (1024 * 1024)).toFixed(2);
+      fileLabel.textContent = selectedFiles.length === 1 ? selectedFiles[0].name : `Đã chọn ${selectedFiles.length} / ${MAX_FILES} file`;
+      fileMeta.textContent = `Tổng dung lượng: ${totalMb} MB — Bấm để thêm file (tối đa ${MAX_FILES} file)`;
+      fileCountBadge.textContent = `Danh sách tài liệu (${selectedFiles.length}/${MAX_FILES} file • ${totalMb} MB)`;
+
+      selectedFiles.forEach((f, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-3 py-2 text-xs';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2 min-w-0';
+
+        const ext = (f.name.split('.').pop() || '').toUpperCase();
+        const badge = document.createElement('span');
+        badge.className = 'shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[10px] border border-indigo-200';
+        badge.textContent = ext || 'FILE';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'truncate text-slate-800 font-medium';
+        nameEl.textContent = f.name;
+
+        const sizeEl = document.createElement('span');
+        sizeEl.className = 'shrink-0 text-slate-400 tabular-nums';
+        sizeEl.textContent = formatFileSize(f.size);
+
+        left.appendChild(badge);
+        left.appendChild(nameEl);
+        left.appendChild(sizeEl);
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'shrink-0 px-1.5 py-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold cursor-pointer';
+        rmBtn.textContent = '×';
+        rmBtn.title = 'Xóa file này';
+        rmBtn.addEventListener('click', () => {
+          selectedFiles.splice(idx, 1);
+          renderSelectedFiles();
+        });
+
+        row.appendChild(left);
+        row.appendChild(rmBtn);
+        fileListEl.appendChild(row);
+      });
+    }
+
+    clearFilesBtn.addEventListener('click', () => {
+      selectedFiles = [];
+      fileInput.value = '';
+      hideError();
+      renderSelectedFiles();
+    });
+
+    function handleFiles(fileList) {
+      hideError();
+      const arr = Array.from(fileList || []);
+      const valid = arr.filter((f) => {
+        const name = f.name.toLowerCase();
+        return name.endsWith('.pdf') || name.endsWith('.docx') || name.endsWith('.pptx') || name.endsWith('.txt') || name.endsWith('.md') || name.endsWith('.jpg') || name.endsWith('.jpeg') || name.endsWith('.png') || name.endsWith('.webp');
+      });
+      if (valid.length === 0) {
+        const hasOldPpt = arr.some((f) => f.name.toLowerCase().endsWith('.ppt'));
+        showError(hasOldPpt ? 'File .ppt cũ chưa hỗ trợ trực tiếp. Vui lòng mở bằng PowerPoint và chọn Save As -> .pptx hoặc .pdf.' : 'Định dạng chưa hỗ trợ. Vui lòng chọn PDF, Word (.docx), PowerPoint (.pptx), TXT, MD hoặc ảnh (.jpg, .png, .webp).');
+        fileInput.value = '';
+        return;
+      }
+
+      const existingKeys = new Set(selectedFiles.map((f) => `${f.name}_${f.size}_${f.lastModified}`));
+      const merged = [...selectedFiles];
+      for (const f of valid) {
+        const key = `${f.name}_${f.size}_${f.lastModified}`;
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          merged.push(f);
+        }
+      }
+
+      if (merged.length > MAX_FILES) {
+        selectedFiles = merged.slice(0, MAX_FILES);
+        showError(`Chỉ cho phép tải lên tối đa ${MAX_FILES} file cùng lúc. Hệ thống đã giữ lại ${MAX_FILES} file đầu tiên.`);
+      } else {
+        selectedFiles = merged;
+      }
+
+      fileInput.value = '';
+      renderSelectedFiles();
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) handleFiles(e.target.files);
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-indigo-500', 'bg-indigo-50/40');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
+    });
+
+    generateBtn.addEventListener('click', async () => {
+      hideError();
+      const baseUrl = serverUrlInput.value.trim().replace(/\/+$/, '');
+      if (!baseUrl || !baseUrl.startsWith('https://')) {
+        showError('Vui lòng nhập link Backend Render hợp lệ bắt đầu bằng https://');
+        return;
+      }
+      const subj = getActiveSubject();
+      const pasted = pasteInput.value.trim();
+      if (sourceMode === 'library') {
+        if (!subj || !subj.has_library || subj.file_count === 0) {
+          showError('Môn này chưa có tài liệu sẵn trên server. Hãy chuyển sang tab "Tự tải tài liệu lên".');
+          return;
+        }
+      } else if (selectedFiles.length === 0 && !pasted) {
+        showError('Vui lòng chọn ít nhất 1 file (PDF, Word, TXT, Ảnh) hoặc dán nội dung văn bản.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('subject_id', selectedSubjectId);
+      formData.append('source_mode', sourceMode);
+      if (sourceMode === 'upload') {
+        selectedFiles.forEach((f) => formData.append('files', f));
+        if (pasted) formData.append('pasted_text', pasted);
+      }
+      formData.append('num_questions', numSelect.value);
+      formData.append('difficulty_mode', diffSelect.value);
+
+      setLoading(true);
+      try {
+        const res = await fetch(`${baseUrl}/api/generate-quiz`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detailText = typeof data.detail === 'string'
+            ? data.detail
+            : (data.detail ? JSON.stringify(data.detail) : `Lỗi server (HTTP ${res.status})`);
+          throw new Error(detailText);
+        }
+        if (!Array.isArray(data.questions) || data.questions.length === 0) {
+          throw new Error('Server không trả về danh sách câu hỏi hợp lệ.');
+        }
+        setLoading(false);
+        startQuiz(data.questions);
+      } catch (err) {
+        setLoading(false);
+        showError('Không kết nối được tới Backend: ' + (err.message || 'Kiểm tra lại link Render hoặc cấu hình CORS.'));
+      }
+    });
+
+    demoBtn.addEventListener('click', () => {
+      hideError();
+      startQuiz(DEMO_QUESTIONS);
+    });
+
+    backSetupBtn.addEventListener('click', () => {
+      if (timerId) clearInterval(timerId);
+      quizView.classList.add('hidden');
+      quizControls.classList.add('hidden');
+      backSetupBtn.classList.add('hidden');
+      setupView.classList.remove('hidden');
+    });
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(() => {
+        if (submitted) return;
+        secondsLeft = Math.max(0, secondsLeft - 1);
+        timerBadge.textContent = formatTime(secondsLeft);
+        if (secondsLeft <= 300) {
+          timerBadge.className = 'px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold tabular-nums';
+        }
+        if (secondsLeft === 0) gradeQuiz();
+      }, 1000);
+    }
+
+    function startQuiz(questions) {
+      activeQuestions = questions;
+      answers = {};
+      submitted = false;
+      currentFilter = 'all';
+      secondsLeft = parseInt(timeSelect.value, 10) * 60;
+      timerBadge.textContent = formatTime(secondsLeft);
+      timerBadge.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold tabular-nums';
+
+      setupView.classList.add('hidden');
+      quizView.classList.remove('hidden');
+      quizControls.classList.remove('hidden');
+      backSetupBtn.classList.remove('hidden');
+      resultBanner.classList.add('hidden');
+      submitBtn.classList.remove('hidden');
+      resetBtn.classList.add('hidden');
+
+      updateProgress();
+      renderNav();
+      renderQuestions();
+      startTimer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateProgress() {
+      const count = Object.keys(answers).length;
+      progressBadge.textContent = `${count}/${activeQuestions.length}`;
+    }
+
+    function renderNav() {
+      navGrid.innerHTML = '';
+      activeQuestions.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = item.id;
+        let cls = 'h-8 rounded-lg text-xs font-semibold border cursor-pointer ';
+        const picked = answers[item.id];
+        if (!submitted) {
+          cls += picked !== undefined
+            ? 'bg-indigo-600 text-white border-indigo-600'
+            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+        } else {
+          cls += picked === item.ans
+            ? 'bg-emerald-600 text-white border-emerald-600'
+            : 'bg-rose-600 text-white border-rose-600';
+        }
+        btn.className = cls;
+        btn.addEventListener('click', () => {
+          if (submitted && currentFilter === 'wrong' && answers[item.id] === item.ans) {
+            currentFilter = 'all';
+            renderQuestions();
+          }
+          const el = document.getElementById(`q-card-${item.id}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        navGrid.appendChild(btn);
+      });
+    }
+
+    function renderQuestions() {
+      container.innerHTML = '';
+      const list = activeQuestions.filter((item) => {
+        if (!submitted || currentFilter === 'all') return true;
+        return answers[item.id] !== item.ans;
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-emerald-700 font-semibold">Bạn làm đúng 100%, không có câu sai nào!</div>';
+        return;
+      }
+
+      list.forEach((item) => {
+        const card = document.createElement('article');
+        card.id = `q-card-${item.id}`;
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-2 mb-2';
+        const tag = document.createElement('span');
+        tag.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+        tag.textContent = item.topic || 'Nội dung tài liệu';
+        header.appendChild(tag);
+
+        if (submitted) {
+          const status = document.createElement('span');
+          const ok = answers[item.id] === item.ans;
+          status.className = ok ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-rose-700';
+          status.textContent = ok ? 'Đúng' : (answers[item.id] === undefined ? 'Chưa chọn' : 'Sai');
+          header.appendChild(status);
+        }
+        card.appendChild(header);
+
+        const qTitle = document.createElement('p');
+        qTitle.className = 'text-sm sm:text-base font-semibold text-slate-900 mb-3 leading-relaxed';
+        qTitle.textContent = `Câu ${item.id}. ${item.q}`;
+        card.appendChild(qTitle);
+
+        const optsWrap = document.createElement('div');
+        optsWrap.className = 'space-y-2';
+
+        item.opts.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = submitted;
+
+          const picked = answers[item.id];
+          let cls = 'opt-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 ';
+          if (!submitted) {
+            cls += picked === idx
+              ? 'bg-indigo-50 border-indigo-500 text-indigo-900 font-medium cursor-pointer'
+              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer';
+          } else {
+            if (idx === item.ans) {
+              cls += 'bg-emerald-50 border-emerald-500 text-emerald-900 font-medium';
+            } else if (picked === idx) {
+              cls += 'bg-rose-50 border-rose-400 text-rose-900';
+            } else {
+              cls += 'bg-slate-50/50 border-slate-200 text-slate-500';
+            }
+          }
+          btn.className = cls;
+
+          const badge = document.createElement('span');
+          badge.className = 'shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border ' + (
+            !submitted
+              ? (picked === idx ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 text-slate-700 border-slate-300')
+              : (idx === item.ans
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : (picked === idx ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-100 text-slate-500 border-slate-200'))
+          );
+          badge.textContent = LETTERS[idx];
+
+          const txt = document.createElement('span');
+          txt.className = 'leading-snug pt-0.5';
+          txt.textContent = optText;
+
+          btn.appendChild(badge);
+          btn.appendChild(txt);
+
+          btn.addEventListener('click', () => {
+            if (submitted) return;
+            answers[item.id] = idx;
+            updateProgress();
+            renderNav();
+            renderQuestions();
+          });
+          optsWrap.appendChild(btn);
+        });
+
+        card.appendChild(optsWrap);
+
+        if (submitted) {
+          const expBox = document.createElement('div');
+          expBox.className = 'mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed';
+          expBox.innerHTML = `<span class="font-semibold text-slate-900">Giải thích (Đáp án ${LETTERS[item.ans]}):</span> ${item.exp}`;
+          card.appendChild(expBox);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function gradeQuiz() {
+      submitted = true;
+      if (timerId) clearInterval(timerId);
+      let correct = 0;
+      activeQuestions.forEach((item) => {
+        if (answers[item.id] === item.ans) correct++;
+      });
+      const total = activeQuestions.length;
+      const score = ((correct / total) * 10).toFixed(1);
+
+      scoreTen.textContent = `${score} / 10`;
+      scoreRaw.textContent = `(${correct}/${total} câu đúng)`;
+      filterWrongBtn.textContent = `Câu sai (${total - correct})`;
+
+      resultBanner.classList.remove('hidden');
+      submitBtn.classList.add('hidden');
+      resetBtn.classList.remove('hidden');
+      confirmModal.classList.add('hidden');
+
+      renderNav();
+      renderQuestions();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    submitBtn.addEventListener('click', () => {
+      const done = Object.keys(answers).length;
+      const missing = activeQuestions.length - done;
+      confirmText.textContent = missing > 0
+        ? `Bạn mới làm ${done}/${activeQuestions.length} câu (còn ${missing} câu chưa chọn). Bạn có chắc chắn muốn nộp bài không?`
+        : `Bạn đã hoàn thành đủ ${activeQuestions.length}/${activeQuestions.length} câu. Xác nhận nộp bài?`;
+      confirmModal.classList.remove('hidden');
+    });
+
+    cancelSubmitBtn.addEventListener('click', () => confirmModal.classList.add('hidden'));
+    confirmSubmitBtn.addEventListener('click', gradeQuiz);
+
+    filterAllBtn.addEventListener('click', () => {
+      currentFilter = 'all';
+      filterAllBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer';
+      filterWrongBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer';
+      renderQuestions();
+    });
+
+    filterWrongBtn.addEventListener('click', () => {
+      currentFilter = 'wrong';
+      filterWrongBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white cursor-pointer';
+      filterAllBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+      renderQuestions();
+    });
+
+    resetBtn.addEventListener('click', () => startQuiz(activeQuestions));
+
+    // Subject-based study workspace. Files are stored locally in IndexedDB.
+    function openStudyDb() {
+      if (studyDbPromise) return studyDbPromise;
+      studyDbPromise = new Promise((resolve, reject) => {
+        const request = indexedDB.open('QuizStudyWorkspace', 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('documents')) {
+            const store = db.createObjectStore('documents', { keyPath: 'id' });
+            store.createIndex('subjectId', 'subjectId', { unique: false });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      return studyDbPromise;
+    }
+
+    async function saveStudyDocument(record) {
+      const db = await openStudyDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('documents', 'readwrite');
+        tx.objectStore('documents').put(record);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getStudyDocuments(subjectId) {
+      const db = await openStudyDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('documents', 'readonly');
+        const request = tx.objectStore('documents').index('subjectId').getAll(subjectId);
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function deleteStudyDocument(id) {
+      const db = await openStudyDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('documents', 'readwrite');
+        tx.objectStore('documents').delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function persistStudySubjects() {
+      localStorage.setItem('quiz_study_subjects', JSON.stringify(studySubjects));
+    }
+
+    function loadStudySubjects() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('quiz_study_subjects') || '[]');
+        studySubjects = Array.isArray(saved) ? saved : [];
+      } catch (e) {
+        studySubjects = [];
+      }
+      renderStudySubjects();
+    }
+
+    function renderStudySubjects() {
+      studySubjectList.innerHTML = '';
+      studyNoSubjects.classList.toggle('hidden', studySubjects.length > 0);
+      studySubjects.forEach((subject) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'text-left rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 p-4 transition-colors';
+        const title = document.createElement('div');
+        title.className = 'font-bold text-slate-900';
+        title.textContent = subject.name;
+        const desc = document.createElement('div');
+        desc.className = 'text-xs text-slate-500 mt-1';
+        desc.textContent = subject.description || 'Chưa thêm mô tả ôn tập';
+        const meta = document.createElement('div');
+        meta.className = 'text-[11px] text-indigo-600 font-semibold mt-3';
+        meta.textContent = 'Mở kho tài liệu và hướng dẫn ôn tập →';
+        card.append(title, desc, meta);
+        card.addEventListener('click', () => openStudySubject(subject.id));
+        studySubjectList.appendChild(card);
+      });
+    }
+
+    async function openStudySubject(subjectId) {
+      const subject = studySubjects.find((s) => s.id === subjectId);
+      if (!subject) return;
+      activeStudySubjectId = subjectId;
+      studyActiveSubjectName.textContent = subject.name;
+      studyActiveSubjectDesc.textContent = subject.description || 'Kho tài liệu ôn tập của môn học.';
+      studyGuideInstructions.value = subject.instructions || '';
+      studyGuideOutput.textContent = subject.guide || '';
+      studyGuideOutput.classList.toggle('hidden', !subject.guide);
+      studyGuideStatus.textContent = subject.guide ? 'Đã có nội dung hướng dẫn ôn tập được lưu.' : 'Chưa tạo hướng dẫn ôn tập.';
+      studyChapterWorkspace.classList.add('hidden');
+      renderStudyCourse();
+      studySubjectDetail.classList.remove('hidden');
+      await renderStudyDocuments();
+      studySubjectDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function renderStudyDocuments() {
+      const docs = await getStudyDocuments(activeStudySubjectId);
+      studyDocumentList.innerHTML = '';
+      studyDocumentCount.textContent = `${docs.length} tài liệu`;
+      studyNoDocuments.classList.toggle('hidden', docs.length > 0);
+      docs.forEach((doc) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2';
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+        const name = document.createElement('p');
+        name.className = 'text-sm font-medium text-slate-800 truncate';
+        name.textContent = doc.name;
+        const meta = document.createElement('p');
+        meta.className = 'text-[11px] text-slate-400';
+        meta.textContent = `${(doc.size / 1024).toFixed(1)} KB`;
+        info.append(name, meta);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'shrink-0 text-xs font-semibold text-rose-600 hover:text-rose-800';
+        remove.textContent = 'Xóa';
+        remove.addEventListener('click', async () => {
+          if (!confirm(`Xóa tài liệu "${doc.name}" khỏi môn học này?`)) return;
+          await deleteStudyDocument(doc.id);
+          await renderStudyDocuments();
+        });
+        row.append(info, remove);
+        studyDocumentList.appendChild(row);
+      });
+    }
+
+    studyModeBtn.addEventListener('click', () => {
+      if (timerId) clearInterval(timerId);
+      setupView.classList.add('hidden');
+      quizView.classList.add('hidden');
+      quizControls.classList.add('hidden');
+      backSetupBtn.classList.add('hidden');
+      studyView.classList.remove('hidden');
+      loadStudySubjects();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    studyBackBtn.addEventListener('click', () => {
+      studyView.classList.add('hidden');
+      setupView.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    studyAddSubjectBtn.addEventListener('click', () => {
+      studyAddSubjectForm.classList.toggle('hidden');
+      studyNewSubjectName.focus();
+    });
+
+    studyCancelSubjectBtn.addEventListener('click', () => {
+      studyAddSubjectForm.classList.add('hidden');
+      studyNewSubjectName.value = '';
+      studyNewSubjectDesc.value = '';
+    });
+
+    studySaveSubjectBtn.addEventListener('click', () => {
+      const name = studyNewSubjectName.value.trim();
+      if (!name) {
+        alert('Vui lòng nhập tên môn học.');
+        studyNewSubjectName.focus();
+        return;
+      }
+      const subject = {
+        id: `study-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        description: studyNewSubjectDesc.value.trim(),
+        instructions: '',
+        guide: ''
+      };
+      studySubjects.push(subject);
+      persistStudySubjects();
+      renderStudySubjects();
+      studyNewSubjectName.value = '';
+      studyNewSubjectDesc.value = '';
+      studyAddSubjectForm.classList.add('hidden');
+      openStudySubject(subject.id);
+    });
+
+    studyCloseSubjectBtn.addEventListener('click', () => {
+      studySubjectDetail.classList.add('hidden');
+      activeStudySubjectId = null;
+    });
+
+    studyDocumentInput.addEventListener('change', async () => {
+      const files = Array.from(studyDocumentInput.files || []);
+      if (!activeStudySubjectId || !files.length) return;
+      studyUploadStatus.textContent = 'Đang lưu tài liệu...';
+      try {
+        for (const file of files) {
+          await saveStudyDocument({
+            id: `${activeStudySubjectId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            subjectId: activeStudySubjectId,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            file,
+            uploadedAt: new Date().toISOString()
+          });
+        }
+        studyUploadStatus.textContent = `Đã lưu ${files.length} tài liệu vào môn học này trên thiết bị.`;
+        studyDocumentInput.value = '';
+        await renderStudyDocuments();
+      } catch (error) {
+        studyUploadStatus.textContent = 'Không thể lưu tài liệu. Trình duyệt có thể đã hết dung lượng lưu trữ.';
+      }
+    });
+
+    studySaveGuideBtn.addEventListener('click', () => {
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      if (!subject) return;
+      subject.instructions = studyGuideInstructions.value.trim();
+      persistStudySubjects();
+      studyGuideStatus.textContent = 'Đã lưu yêu cầu ôn tập cho môn học này.';
+    });
+
+    async function getStudyApiBase() {
+      const base = (serverUrlInput.value || DEFAULT_SERVER_URL).trim().replace(/\/+$/, '');
+      const address = document.getElementById('study-backend-address');
+      if (address) address.textContent = base;
+      return base;
+    }
+
+    // Gemini key chỉ được cấu hình ở Render: GEMINI_API_KEY.
+    // Frontend gọi FastAPI; endpoint phân tích cần có: POST /api/study/analyze.
+
+
+    function getStudyCourse(subject) {
+      if (!subject.course || !Array.isArray(subject.course.chapters)) subject.course = { chapters: [], completedChapterIds: [], attempts: {} };
+      if (!Array.isArray(subject.course.completedChapterIds)) subject.course.completedChapterIds = [];
+      if (!subject.course.attempts) subject.course.attempts = {};
+      return subject.course;
+    }
+
+    function renderStudyCourse() {
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      if (!subject) return;
+      const course = getStudyCourse(subject);
+      const chapters = course.chapters;
+      studyChapterList.innerHTML = '';
+      studyCourseProgressWrap.classList.toggle('hidden', chapters.length === 0);
+      if (!chapters.length) {
+        studyCourseStatus.textContent = 'Tải ít nhất một giáo trình/tài liệu, sau đó chọn “Phân tích giáo trình và tạo lộ trình”.';
+        studyChapterList.innerHTML = '<div class="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">Chưa có cấu trúc chương. Hệ thống sẽ nhận diện chương và mục từ tài liệu sau khi backend hỗ trợ API phân tích.</div>';
+        return;
+      }
+      const completed = course.completedChapterIds.length;
+      const pct = Math.round(completed / chapters.length * 100);
+      studyCourseProgressLabel.textContent = `${pct}% (${completed}/${chapters.length} chương)`;
+      studyCourseProgressBar.style.width = `${pct}%`;
+      studyCourseStatus.textContent = `Đã nhận diện ${chapters.length} chương. Học theo thứ tự; chương tiếp theo chỉ mở khi đạt từ 7/10.`;
+      chapters.forEach((chapter, index) => {
+        const unlocked = index === 0 || course.completedChapterIds.includes(chapters[index - 1].id);
+        const done = course.completedChapterIds.includes(chapter.id);
+        const attempt = course.attempts[chapter.id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !unlocked;
+        btn.className = `w-full text-left rounded-xl border p-3 flex items-center gap-3 ${done ? 'border-emerald-200 bg-emerald-50/50' : unlocked ? 'border-slate-200 bg-white hover:border-indigo-300' : 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed'}`;
+        const mark = document.createElement('span');
+        mark.className = 'w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ' + (done ? 'bg-emerald-100 text-emerald-700' : unlocked ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-500');
+        mark.textContent = done ? '✓' : unlocked ? String(index + 1) : '🔒';
+        const body = document.createElement('span'); body.className = 'min-w-0 flex-1';
+        const title = document.createElement('span'); title.className = 'block text-sm font-semibold text-slate-800'; title.textContent = chapter.title || `Chương ${index + 1}`;
+        const sub = document.createElement('span'); sub.className = 'block text-[11px] text-slate-500 mt-1';
+        sub.textContent = done ? `Đã hoàn thành${attempt ? ` · Lần gần nhất: ${attempt.score}/10` : ''}` : unlocked ? `${(chapter.sections || []).length} mục · Sẵn sàng học` : 'Chưa mở khóa – cần hoàn thành chương trước';
+        body.append(title, sub); btn.append(mark, body);
+        btn.addEventListener('click', () => openStudyChapter(chapter.id));
+        studyChapterList.appendChild(btn);
+      });
+    }
+
+    function setStudyChapterTab(tab) {
+      studyChapterSummary.classList.toggle('hidden', tab !== 'summary');
+      studyLessonPanel.classList.toggle('hidden', tab !== 'lesson');
+      studyTestPanel.classList.toggle('hidden', tab !== 'test');
+      [['summary','study-tab-summary'],['lesson','study-tab-lesson'],['test','study-tab-test']].forEach(([key,id]) => {
+        const el = document.getElementById(id);
+        if (key === 'lesson') {
+          el.className = 'study-lesson-tab px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap border-2 ' + (key === tab ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-indigo-50 border-indigo-200 text-indigo-800');
+        } else {
+          el.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold ' + (key === tab ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-700');
+        }
+      });
+    }
+
+    function openStudyChapter(chapterId) {
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      if (!subject) return;
+      const course = getStudyCourse(subject);
+      const index = course.chapters.findIndex((c) => c.id === chapterId);
+      if (index < 0) return;
+      if (index > 0 && !course.completedChapterIds.includes(course.chapters[index - 1].id)) return;
+      activeStudyChapterId = chapterId;
+      activeStudySectionIndex = 0;
+      const chapter = course.chapters[index];
+      document.getElementById('study-chapter-kicker').textContent = `CHƯƠNG ${index + 1}`;
+      document.getElementById('study-chapter-title').textContent = chapter.title || `Chương ${index + 1}`;
+      studyChapterSummary.textContent = chapter.summary || 'Tài liệu chưa cung cấp phần tóm tắt cho chương này.';
+      renderStudySection();
+      studyChapterWorkspace.classList.remove('hidden');
+      setStudyChapterTab('summary');
+      studyTestQuestions.innerHTML = '';
+      studyTestResult.classList.add('hidden');
+      studySubmitTestBtn.classList.add('hidden');
+      studyTestStatus.textContent = '';
+      activeStudyTest = []; activeStudyAnswers = {};
+    }
+
+    function renderStudySection() {
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      const chapter = subject?.course?.chapters?.find((c) => c.id === activeStudyChapterId);
+      if (!chapter) return;
+      const sections = chapter.sections || [];
+      if (!sections.length) {
+        document.getElementById('study-section-title').textContent = 'Chưa có mục học';
+        document.getElementById('study-section-content').textContent = 'Backend cần trả về danh sách mục học theo cấu trúc giáo trình.';
+        document.getElementById('study-section-counter').textContent = '0 mục';
+        return;
+      }
+      const section = sections[activeStudySectionIndex];
+      document.getElementById('study-section-counter').textContent = `Mục ${activeStudySectionIndex + 1}/${sections.length}`;
+      document.getElementById('study-section-title').textContent = section.title || `Mục ${activeStudySectionIndex + 1}`;
+      document.getElementById('study-section-content').textContent = section.content || section.explanation || '';
+      document.getElementById('study-section-prev').disabled = activeStudySectionIndex === 0;
+      document.getElementById('study-section-prev').classList.toggle('opacity-40', activeStudySectionIndex === 0);
+      document.getElementById('study-section-next').textContent = activeStudySectionIndex === sections.length - 1 ? 'Hoàn thành phần học' : 'Đã học mục này – tiếp tục';
+    }
+
+    async function analyzeStudyCourse() {
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      if (!subject) return;
+      const docs = await getStudyDocuments(activeStudySubjectId);
+      if (!docs.length) { studyCourseStatus.textContent = 'Bạn cần tải giáo trình hoặc tài liệu lên trước khi phân tích.'; return; }
+      const form = new FormData();
+      docs.forEach((doc) => form.append('files', doc.file, doc.name));
+      form.append('subject_name', subject.name);
+      form.append('instructions', studyGuideInstructions.value.trim() || 'Phân tích đầy đủ cấu trúc giáo trình; nhận diện chương, mục, khái niệm, định nghĩa, công thức, bảng biểu, mô hình, ví dụ và nội dung dễ nhầm. Chỉ sử dụng thông tin có trong tài liệu; ghi rõ phần thiếu hoặc không đọc được.');
+      form.append('teaching_mode', 'guided_textbook');
+      studyAnalyzeBtn.disabled = true; studyAnalyzeBtn.textContent = 'Đang phân tích...';
+      studyCourseStatus.textContent = 'Đang gửi tài liệu lên máy chủ để nhận diện cấu trúc chương và mục...';
+      try {
+        const base = await getStudyApiBase();
+        const response = await fetch(`${base}/api/study/analyze`, { method: 'POST', body: form });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || `Máy chủ chưa hỗ trợ API phân tích giáo trình (HTTP ${response.status}).`);
+        if (!Array.isArray(data.chapters) || !data.chapters.length) throw new Error('API chưa trả về danh sách chương hợp lệ.');
+        subject.course = { chapters: data.chapters.map((c,i) => ({...c, id: c.id || `chapter-${i+1}`, sections: Array.isArray(c.sections) ? c.sections : []})), completedChapterIds: [], attempts: {} };
+        subject.instructions = studyGuideInstructions.value.trim();
+        persistStudySubjects();
+        renderStudyCourse();
+        studyCourseStatus.textContent = `Đã phân tích xong ${data.chapters.length} chương. Kiểm tra nội dung và bắt đầu từ chương đầu tiên.`;
+      } catch (error) {
+        studyCourseStatus.textContent = `Không thể phân tích giáo trình: ${error.message}. Backend hiện tại cần được bổ sung POST /api/study/analyze để đọc tài liệu và trả về chapters[].`;
+      } finally { studyAnalyzeBtn.disabled = false; studyAnalyzeBtn.textContent = 'Phân tích giáo trình và tạo lộ trình'; }
+    }
+
+    async function generateStudyChapterTest() {
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      const chapter = subject?.course?.chapters?.find((c) => c.id === activeStudyChapterId);
+      if (!subject || !chapter) return;
+      const docs = await getStudyDocuments(activeStudySubjectId);
+      if (!docs.length) { studyTestStatus.textContent = 'Không tìm thấy tài liệu gốc. Hãy tải lại tài liệu.'; return; }
+      const index = subject.course.chapters.findIndex((c) => c.id === chapter.id);
+      const form = new FormData();
+      form.append('subject_id', 'khac');
+      form.append('source_mode', 'upload');
+      docs.forEach((doc) => form.append('files', doc.file, doc.name));
+      const chapterContext = `Chỉ tạo đề kiểm tra cho nội dung ${chapter.title}. Tóm tắt chương: ${chapter.summary || ''}. Các mục: ${(chapter.sections || []).map(x => `${x.title}: ${x.content || x.explanation || ''}`).join('\n')}. Tạo đúng 10 câu trắc nghiệm, mỗi câu 4 lựa chọn, một đáp án đúng; không lấy kiến thức ngoài phạm vi chương.`;
+      form.append('pasted_text', chapterContext);
+      form.append('num_questions', '10');
+      form.append('difficulty_mode', 'mixed');
+      studyTestStatus.textContent = 'Đang tạo 10 câu hỏi từ tài liệu và nội dung chương...';
+      document.getElementById('study-generate-test-btn').disabled = true;
+      try {
+        const base = await getStudyApiBase();
+        const response = await fetch(`${base}/api/generate-quiz`, { method: 'POST', body: form });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || `Lỗi máy chủ HTTP ${response.status}`);
+        if (!Array.isArray(data.questions) || data.questions.length !== 10) throw new Error('Máy chủ không trả về đúng 10 câu hỏi.');
+        activeStudyTest = data.questions; activeStudyAnswers = {};
+        renderStudyTestQuestions();
+        studyTestStatus.textContent = 'Đã tạo 10 câu. Chọn một đáp án cho mỗi câu rồi nộp bài.';
+        studySubmitTestBtn.classList.remove('hidden');
+        studyTestResult.classList.add('hidden');
+      } catch (error) { studyTestStatus.textContent = `Không tạo được đề: ${error.message}`; }
+      finally { document.getElementById('study-generate-test-btn').disabled = false; }
+    }
+
+    function renderStudyTestQuestions() {
+      studyTestQuestions.innerHTML = '';
+      activeStudyTest.forEach((q,i) => {
+        const card = document.createElement('div'); card.className = 'rounded-xl border border-slate-200 bg-white p-3 space-y-2';
+        const title = document.createElement('p'); title.className = 'text-sm font-semibold text-slate-800'; title.textContent = `${i+1}. ${q.q || q.question || ''}`; card.appendChild(title);
+        (q.opts || q.options || []).forEach((opt,j) => {
+          const label = document.createElement('label'); label.className = 'flex items-start gap-2 text-sm text-slate-700 cursor-pointer';
+          const radio = document.createElement('input'); radio.type = 'radio'; radio.name = `study-q-${i}`; radio.value = String(j); radio.addEventListener('change', () => activeStudyAnswers[i] = j);
+          const span = document.createElement('span'); span.textContent = `${['A','B','C','D'][j]}. ${opt}`; label.append(radio,span); card.appendChild(label);
+        });
+        studyTestQuestions.appendChild(card);
+      });
+    }
+
+    studySubmitTestBtn.addEventListener('click', () => {
+      if (activeStudyTest.length !== 10) return;
+      if (Object.keys(activeStudyAnswers).length !== 10) { studyTestStatus.textContent = 'Bạn cần trả lời đủ 10 câu trước khi nộp.'; return; }
+      let correct = 0;
+      activeStudyTest.forEach((q,i) => { if (Number(activeStudyAnswers[i]) === Number(q.ans ?? q.answer)) correct++; });
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      const course = getStudyCourse(subject);
+      const chapter = course.chapters.find((c) => c.id === activeStudyChapterId);
+      const passed = correct >= 7;
+      course.attempts[activeStudyChapterId] = { score: correct, total: 10, passed, at: new Date().toISOString() };
+      if (passed && !course.completedChapterIds.includes(activeStudyChapterId)) course.completedChapterIds.push(activeStudyChapterId);
+      persistStudySubjects(); renderStudyCourse();
+      studyTestResult.classList.remove('hidden');
+      studyTestResult.innerHTML = `<p class="text-lg font-bold ${passed ? 'text-emerald-700' : 'text-rose-700'}">${correct}/10 câu đúng – ${passed ? 'ĐẠT' : 'CHƯA ĐẠT'}</p><p class="mt-1 text-slate-600">${passed ? 'Bạn đã hoàn thành chương này. Chương tiếp theo đã được mở khóa.' : 'Bạn chưa đạt mức 7/10. Hãy xem lại phần giải thích và làm lại bài kiểm tra.'}</p>`;
+      const review = document.createElement('div'); review.className = 'mt-3 space-y-2';
+      activeStudyTest.forEach((q,i) => {
+        const correctIndex = Number(q.ans ?? q.answer); const item = document.createElement('div'); item.className = 'border-t border-slate-100 pt-2';
+        const question = document.createElement('p'); question.className = 'font-semibold'; question.textContent = `${i+1}. ${q.q || q.question || ''}`;
+        const explanation = document.createElement('p'); explanation.className = 'text-xs text-slate-600 mt-1'; explanation.textContent = `Đáp án đúng: ${['A','B','C','D'][correctIndex] || '?'} · ${q.exp || q.explanation || 'Tài liệu không cung cấp giải thích.'}`;
+        item.append(question,explanation); review.appendChild(item);
+      });
+      studyTestResult.appendChild(review);
+      studyTestStatus.textContent = passed ? 'Kết quả đã lưu. Bạn có thể chuyển sang chương tiếp theo.' : 'Kết quả đã lưu. Cần đạt ít nhất 7/10 để mở chương kế tiếp.';
+      studySubmitTestBtn.classList.add('hidden');
+    });
+
+    studyAnalyzeBtn.addEventListener('click', analyzeStudyCourse);
+    studyGenerateGuideBtn.addEventListener('click', analyzeStudyCourse);
+    studyResetProgressBtn.addEventListener('click', () => {
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      if (!subject || !confirm('Đặt lại toàn bộ tiến độ và kết quả kiểm tra của môn học này?')) return;
+      const course = getStudyCourse(subject); course.completedChapterIds = []; course.attempts = {};
+      persistStudySubjects(); renderStudyCourse(); studyChapterWorkspace.classList.add('hidden');
+    });
+    document.getElementById('study-close-chapter-btn').addEventListener('click', () => studyChapterWorkspace.classList.add('hidden'));
+    document.getElementById('study-tab-summary').addEventListener('click', () => setStudyChapterTab('summary'));
+    document.getElementById('study-tab-lesson').addEventListener('click', () => setStudyChapterTab('lesson'));
+    document.getElementById('study-tab-test').addEventListener('click', () => setStudyChapterTab('test'));
+    document.getElementById('study-generate-test-btn').addEventListener('click', generateStudyChapterTest);
+    document.getElementById('study-section-prev').addEventListener('click', () => { if (activeStudySectionIndex > 0) { activeStudySectionIndex--; renderStudySection(); } });
+    document.getElementById('study-section-next').addEventListener('click', () => {
+      const subject = studySubjects.find((s) => s.id === activeStudySubjectId);
+      const chapter = subject?.course?.chapters?.find((c) => c.id === activeStudyChapterId);
+      if (!chapter) return;
+      if (activeStudySectionIndex < (chapter.sections || []).length - 1) { activeStudySectionIndex++; renderStudySection(); }
+      else { setStudyChapterTab('test'); studyTestStatus.textContent = 'Bạn đã đi hết các mục học. Hãy tạo bài kiểm tra 10 câu để hoàn thành chương.'; }
+    });
+
+    studySubjectDetail.classList.add('hidden');
+    loadStudySubjects();
+  </script>
+</body>
+</html>
